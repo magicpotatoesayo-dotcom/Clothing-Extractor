@@ -1,0 +1,612 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NanoBanana · Clothing Extractor Prompt Builder</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Syne:wght@400;700;800&display=swap');
+
+  :root {
+    --bg: #0a0a0a;
+    --surface: #111;
+    --border: #222;
+    --accent: #f5e642;
+    --accent2: #ff5e30;
+    --text: #f0f0f0;
+    --muted: #666;
+    --green: #39ff14;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Syne', sans-serif;
+    min-height: 100vh;
+    padding: 40px 20px 80px;
+  }
+
+  /* Grain overlay */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.04'/%3E%3C/svg%3E");
+    pointer-events: none;
+    z-index: 999;
+    opacity: 0.4;
+  }
+
+  header {
+    max-width: 860px;
+    margin: 0 auto 48px;
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 24px;
+  }
+
+  .logo {
+    font-family: 'Space Mono', monospace;
+    font-size: 13px;
+    color: var(--accent);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+  .logo span { color: var(--muted); }
+
+  h1 {
+    font-size: clamp(28px, 5vw, 52px);
+    font-weight: 800;
+    line-height: 1;
+    letter-spacing: -0.02em;
+  }
+  h1 em { color: var(--accent); font-style: normal; }
+
+  .subtitle {
+    font-family: 'Space Mono', monospace;
+    font-size: 11px;
+    color: var(--muted);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    margin-top: 8px;
+  }
+
+  .container {
+    max-width: 860px;
+    margin: 0 auto;
+    display: grid;
+    gap: 28px;
+  }
+
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    padding: 28px 32px;
+    position: relative;
+    overflow: hidden;
+  }
+  .card::before {
+    content: attr(data-num);
+    position: absolute;
+    top: -10px;
+    right: 24px;
+    font-family: 'Space Mono', monospace;
+    font-size: 80px;
+    font-weight: 700;
+    color: #fff;
+    opacity: 0.025;
+    pointer-events: none;
+    line-height: 1;
+  }
+
+  .card-title {
+    font-size: 11px;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: var(--accent);
+    font-family: 'Space Mono', monospace;
+    margin-bottom: 18px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .card-title::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: var(--border);
+  }
+
+  label {
+    font-size: 13px;
+    color: var(--muted);
+    display: block;
+    margin-bottom: 6px;
+    font-family: 'Space Mono', monospace;
+  }
+
+  .field-group {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+    margin-bottom: 16px;
+  }
+  .field-group.three { grid-template-columns: 1fr 1fr 1fr; }
+
+  .field { display: flex; flex-direction: column; gap: 6px; }
+
+  select, input[type="text"] {
+    background: #0a0a0a;
+    border: 1px solid var(--border);
+    color: var(--text);
+    font-family: 'Space Mono', monospace;
+    font-size: 12px;
+    padding: 10px 14px;
+    width: 100%;
+    outline: none;
+    transition: border-color 0.2s;
+    appearance: none;
+    -webkit-appearance: none;
+  }
+  select:focus, input:focus { border-color: var(--accent); }
+  select { cursor: pointer; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%23666' stroke-width='1.5'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 14px center; padding-right: 36px; }
+
+  .toggle-grid {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .toggle-btn {
+    background: #0a0a0a;
+    border: 1px solid var(--border);
+    color: var(--muted);
+    font-family: 'Space Mono', monospace;
+    font-size: 11px;
+    padding: 7px 14px;
+    cursor: pointer;
+    transition: all 0.15s;
+    letter-spacing: 0.05em;
+    user-select: none;
+  }
+  .toggle-btn:hover { border-color: var(--accent); color: var(--text); }
+  .toggle-btn.active {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #000;
+    font-weight: 700;
+  }
+
+  .clothing-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+    gap: 8px;
+  }
+
+  .clothing-item {
+    background: #0a0a0a;
+    border: 1px solid var(--border);
+    padding: 10px 14px;
+    cursor: pointer;
+    transition: all 0.15s;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 12px;
+    font-family: 'Space Mono', monospace;
+    color: var(--muted);
+    user-select: none;
+  }
+  .clothing-item:hover { border-color: var(--accent); color: var(--text); }
+  .clothing-item.active {
+    border-color: var(--accent);
+    background: rgba(245,230,66,0.07);
+    color: var(--accent);
+  }
+  .clothing-item .dot {
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    border: 1px solid var(--muted);
+    flex-shrink: 0;
+    transition: all 0.15s;
+  }
+  .clothing-item.active .dot {
+    background: var(--accent);
+    border-color: var(--accent);
+  }
+
+  .section-label {
+    font-size: 10px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--accent2);
+    font-family: 'Space Mono', monospace;
+    margin: 20px 0 10px;
+  }
+
+  /* Output */
+  .output-card {
+    background: #060606;
+    border: 1px solid var(--accent);
+    padding: 28px 32px;
+    position: relative;
+  }
+  .output-card .card-title { color: var(--green); }
+
+  .prompt-display {
+    font-family: 'Space Mono', monospace;
+    font-size: 12px;
+    line-height: 1.8;
+    color: #ccc;
+    white-space: pre-wrap;
+    word-break: break-word;
+    min-height: 120px;
+    padding: 20px;
+    background: #0a0a0a;
+    border: 1px solid var(--border);
+    max-height: 380px;
+    overflow-y: auto;
+  }
+
+  .prompt-display .hl-key { color: var(--accent); }
+  .prompt-display .hl-val { color: var(--green); }
+  .prompt-display .hl-inst { color: #ff9f5b; }
+
+  .btn-row {
+    display: flex;
+    gap: 12px;
+    margin-top: 16px;
+    flex-wrap: wrap;
+  }
+
+  .btn {
+    font-family: 'Space Mono', monospace;
+    font-size: 12px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    padding: 12px 24px;
+    border: none;
+    cursor: pointer;
+    transition: all 0.15s;
+    font-weight: 700;
+  }
+  .btn-primary { background: var(--accent); color: #000; }
+  .btn-primary:hover { background: #ffe800; }
+  .btn-secondary { background: transparent; border: 1px solid var(--border); color: var(--muted); }
+  .btn-secondary:hover { border-color: var(--text); color: var(--text); }
+
+  .copied-badge {
+    display: none;
+    background: var(--green);
+    color: #000;
+    font-family: 'Space Mono', monospace;
+    font-size: 11px;
+    padding: 12px 20px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+  }
+  .copied-badge.show { display: block; animation: fadeOut 1.8s forwards; }
+
+  @keyframes fadeOut {
+    0% { opacity: 1; }
+    70% { opacity: 1; }
+    100% { opacity: 0; }
+  }
+
+  /* Scrollbar */
+  ::-webkit-scrollbar { width: 4px; }
+  ::-webkit-scrollbar-track { background: var(--bg); }
+  ::-webkit-scrollbar-thumb { background: var(--border); }
+
+  @media (max-width: 580px) {
+    .field-group, .field-group.three { grid-template-columns: 1fr; }
+    header { flex-direction: column; gap: 16px; align-items: flex-start; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div>
+    <h1>Clothing <em>Extractor</em></h1>
+    <p class="subtitle">NanoBanana · Prompt Builder · AI Fashion</p>
+  </div>
+  <div class="logo">Nano<span>Banana</span><br>v1.0</div>
+</header>
+
+<div class="container">
+
+  <!-- STEP 1: Character Info -->
+  <div class="card" data-num="1">
+    <div class="card-title">01 — Character & Image Info</div>
+    <div class="field-group">
+      <div class="field">
+        <label>Character type</label>
+        <select id="charType">
+          <option value="full body character">Full body character</option>
+          <option value="anime character">Anime character</option>
+          <option value="game character">Game character</option>
+          <option value="fashion illustration">Fashion illustration</option>
+          <option value="3D character">3D rendered character</option>
+          <option value="real person photo">Real person photo</option>
+          <option value="cartoon character">Cartoon character</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>Image style</label>
+        <select id="imgStyle">
+          <option value="digital art">Digital art</option>
+          <option value="photorealistic">Photorealistic</option>
+          <option value="anime/manga">Anime / Manga</option>
+          <option value="flat illustration">Flat illustration</option>
+          <option value="3D render">3D render</option>
+          <option value="sketch/lineart">Sketch / Line art</option>
+        </select>
+      </div>
+    </div>
+    <div class="field-group three">
+      <div class="field">
+        <label>Background handling</label>
+        <select id="bgRemove">
+          <option value="pure white background (#FFFFFF)">Pure white</option>
+          <option value="transparent background">Transparent (PNG)</option>
+          <option value="clean white studio background">Studio white</option>
+          <option value="neutral grey background">Neutral grey</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>Output orientation</label>
+        <select id="orientation">
+          <option value="laid flat, top-down view">Flat lay (top-down)</option>
+          <option value="displayed upright as if on an invisible mannequin">On invisible mannequin</option>
+          <option value="hanging vertically">Hanging vertical</option>
+          <option value="front-facing flat layout">Front-facing flat</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>Isolation quality</label>
+        <select id="quality">
+          <option value="with crisp clean edges, no background artifacts, no shadows, perfectly isolated">Ultra-clean edges</option>
+          <option value="with soft natural edges, subtle shadows retained">Natural edges + shadows</option>
+          <option value="with pixel-perfect masking, hard edges">Pixel-perfect mask</option>
+        </select>
+      </div>
+    </div>
+  </div>
+
+  <!-- STEP 2: Clothing Items -->
+  <div class="card" data-num="2">
+    <div class="card-title">02 — Select Clothing to Extract</div>
+
+    <div class="section-label">↑ Upper body</div>
+    <div class="clothing-grid" id="clothingGrid">
+      <!-- JS will populate -->
+    </div>
+
+    <div style="margin-top: 18px; display: flex; gap: 10px; flex-wrap: wrap;">
+      <button class="btn btn-secondary" onclick="selectAll()">Select All</button>
+      <button class="btn btn-secondary" onclick="clearAll()">Clear All</button>
+      <button class="btn btn-secondary" onclick="selectPreset('top')">Top Only</button>
+      <button class="btn btn-secondary" onclick="selectPreset('full')">Full Outfit</button>
+    </div>
+  </div>
+
+  <!-- STEP 3: Extraction Details -->
+  <div class="card" data-num="3">
+    <div class="card-title">03 — Extraction Instructions</div>
+    <div class="field-group">
+      <div class="field">
+        <label>Texture detail level</label>
+        <select id="texture">
+          <option value="preserving all fabric textures, patterns, prints, and material details exactly as visible">Ultra-detailed (all textures)</option>
+          <option value="preserving major fabric textures and patterns">Standard textures</option>
+          <option value="with simplified clean solid colors">Clean/simplified</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>Accessories handling</label>
+        <select id="accessories">
+          <option value="including all attached accessories, buttons, zippers, pockets, and embellishments">Include all details</option>
+          <option value="including only major design elements">Major elements only</option>
+          <option value="with clean minimal representation, no accessories">Minimal / clean</option>
+        </select>
+      </div>
+    </div>
+    <div class="field-group">
+      <div class="field">
+        <label>Garment spacing</label>
+        <select id="spacing">
+          <option value="each garment piece separated individually with padding">Separated individually</option>
+          <option value="all garment pieces arranged in a single image grid layout">Grid layout (all in one)</option>
+          <option value="layered in outfit order, top to bottom">Layered outfit order</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>Labeling</label>
+        <select id="labeling">
+          <option value="with a clean text label below each piece identifying the garment type">Label each piece</option>
+          <option value="without any labels or text overlays">No labels</option>
+          <option value="with numbered labels (1, 2, 3...) for each piece">Numbered only</option>
+        </select>
+      </div>
+    </div>
+  </div>
+
+  <!-- STEP 4: Modifiers -->
+  <div class="card" data-num="4">
+    <div class="card-title">04 — Extra Modifiers</div>
+    <div class="toggle-grid" id="modifiers">
+      <div class="toggle-btn active" data-val="preserve original colors accurately">Preserve colors</div>
+      <div class="toggle-btn active" data-val="maintain scale and proportion of each garment">Correct proportions</div>
+      <div class="toggle-btn" data-val="show front and back view side by side">Front + back view</div>
+      <div class="toggle-btn" data-val="with realistic fabric wrinkle and fold detail">Fabric wrinkles</div>
+      <div class="toggle-btn active" data-val="suitable for AI model try-on / virtual fitting">AI try-on ready</div>
+      <div class="toggle-btn" data-val="with consistent lighting, no harsh shadows">Even lighting</div>
+      <div class="toggle-btn" data-val="exported at high resolution (2048x2048 minimum)">High resolution</div>
+      <div class="toggle-btn" data-val="with alpha channel transparency">Alpha channel</div>
+      <div class="toggle-btn" data-val="garments shown in a natural unwrinkled resting state">Resting state</div>
+      <div class="toggle-btn" data-val="with seam and stitching details visible">Seam detail</div>
+    </div>
+  </div>
+
+  <!-- OUTPUT -->
+  <div class="output-card">
+    <div class="card-title">Generated Prompt</div>
+    <div class="prompt-display" id="promptOutput"></div>
+    <div class="btn-row">
+      <button class="btn btn-primary" onclick="generatePrompt()">↻ Regenerate</button>
+      <button class="btn btn-secondary" onclick="copyPrompt()">Copy Prompt</button>
+      <div class="copied-badge" id="copiedBadge">✓ Copied!</div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+const clothingItems = [
+  // Upper
+  { id: 'hat', label: 'Hat / Cap', group: 'upper' },
+  { id: 'sunglasses', label: 'Sunglasses', group: 'upper' },
+  { id: 'headband', label: 'Headband', group: 'upper' },
+  { id: 'scarf', label: 'Scarf', group: 'upper' },
+  { id: 'jacket', label: 'Jacket', group: 'upper' },
+  { id: 'coat', label: 'Coat / Cloak', group: 'upper' },
+  { id: 'hoodie', label: 'Hoodie', group: 'upper' },
+  { id: 'shirt', label: 'Shirt / Top', group: 'upper' },
+  { id: 'blouse', label: 'Blouse', group: 'upper' },
+  { id: 'tshirt', label: 'T-Shirt', group: 'upper' },
+  { id: 'dress', label: 'Dress', group: 'upper' },
+  { id: 'vest', label: 'Vest', group: 'upper' },
+  { id: 'tie', label: 'Tie / Bow tie', group: 'upper' },
+  { id: 'belt', label: 'Belt', group: 'mid' },
+  { id: 'skirt', label: 'Skirt', group: 'mid' },
+  { id: 'pants', label: 'Pants / Trousers', group: 'mid' },
+  { id: 'shorts', label: 'Shorts', group: 'mid' },
+  { id: 'jeans', label: 'Jeans', group: 'mid' },
+  { id: 'leggings', label: 'Leggings', group: 'mid' },
+  { id: 'socks', label: 'Socks', group: 'lower' },
+  { id: 'stockings', label: 'Stockings', group: 'lower' },
+  { id: 'boots', label: 'Boots', group: 'lower' },
+  { id: 'shoes', label: 'Shoes / Sneakers', group: 'lower' },
+  { id: 'heels', label: 'Heels', group: 'lower' },
+  { id: 'sandals', label: 'Sandals', group: 'lower' },
+  // Accessories
+  { id: 'gloves', label: 'Gloves', group: 'acc' },
+  { id: 'bag', label: 'Bag / Purse', group: 'acc' },
+  { id: 'necklace', label: 'Necklace', group: 'acc' },
+  { id: 'bracelet', label: 'Bracelet', group: 'acc' },
+  { id: 'earrings', label: 'Earrings', group: 'acc' },
+];
+
+let selected = new Set(['jacket','shirt','pants','shoes','dress','boots','hat','tshirt','skirt']);
+
+function renderGrid() {
+  const grid = document.getElementById('clothingGrid');
+  grid.innerHTML = '';
+
+  const groups = [
+    { key: 'upper', label: '↑ Upper body' },
+    { key: 'mid',   label: '↕ Mid / Waist' },
+    { key: 'lower', label: '↓ Lower body' },
+    { key: 'acc',   label: '✦ Accessories' },
+  ];
+
+  groups.forEach((g, gi) => {
+    const items = clothingItems.filter(c => c.group === g.key);
+    if (!items.length) return;
+    if (gi > 0) {
+      const sep = document.createElement('div');
+      sep.className = 'section-label';
+      sep.style.gridColumn = '1 / -1';
+      sep.textContent = g.label;
+      grid.appendChild(sep);
+    }
+    items.forEach(item => {
+      const el = document.createElement('div');
+      el.className = 'clothing-item' + (selected.has(item.id) ? ' active' : '');
+      el.innerHTML = `<div class="dot"></div>${item.label}`;
+      el.onclick = () => {
+        if (selected.has(item.id)) selected.delete(item.id);
+        else selected.add(item.id);
+        el.classList.toggle('active');
+        generatePrompt();
+      };
+      grid.appendChild(el);
+    });
+  });
+}
+
+function selectAll() {
+  clothingItems.forEach(c => selected.add(c.id));
+  renderGrid(); generatePrompt();
+}
+function clearAll() {
+  selected.clear();
+  renderGrid(); generatePrompt();
+}
+function selectPreset(type) {
+  selected.clear();
+  if (type === 'top') ['shirt','jacket','hoodie','tshirt','blouse','vest'].forEach(i => selected.add(i));
+  if (type === 'full') ['hat','jacket','shirt','belt','pants','shoes','socks'].forEach(i => selected.add(i));
+  renderGrid(); generatePrompt();
+}
+
+function getVal(id) { return document.getElementById(id)?.value || ''; }
+
+function generatePrompt() {
+  const charType = getVal('charType');
+  const imgStyle = getVal('imgStyle');
+  const bg = getVal('bgRemove');
+  const orient = getVal('orientation');
+  const qual = getVal('quality');
+  const texture = getVal('texture');
+  const acc = getVal('accessories');
+  const spacing = getVal('spacing');
+  const labeling = getVal('labeling');
+
+  // Get selected clothing
+  const selectedItems = clothingItems.filter(c => selected.has(c.id)).map(c => c.label);
+  const clothingList = selectedItems.length > 0
+    ? selectedItems.join(', ')
+    : 'all clothing items';
+
+  // Get active modifiers
+  const mods = [...document.querySelectorAll('.toggle-btn.active')].map(b => b.dataset.val);
+
+  const prompt = `Extract all clothing and wearable items from this ${imgStyle} ${charType} image. \n\nFor each garment piece — working systematically from top to bottom of the character — isolate and extract the following items: ${clothingList}.\n\nFor each extracted piece:\n• Place it on a ${bg}\n• Display it ${orient}\n• Isolate ${qual}\n• Render the garment ${texture}\n• Represent the piece ${acc}\n\nLayout: ${spacing}. Add ${labeling}.\n\nAdditional requirements: ${mods.join('; ')}.`;
+
+  const output = document.getElementById('promptOutput');
+  output.textContent = prompt;
+}
+
+// Toggle modifier buttons
+document.getElementById('modifiers').addEventListener('click', e => {
+  const btn = e.target.closest('.toggle-btn');
+  if (!btn) return;
+  btn.classList.toggle('active');
+  generatePrompt();
+});
+
+// Auto-regenerate on any select change
+document.querySelectorAll('select').forEach(s => s.addEventListener('change', generatePrompt));
+
+function copyPrompt() {
+  const text = document.getElementById('promptOutput').textContent;
+  navigator.clipboard.writeText(text).then(() => {
+    const badge = document.getElementById('copiedBadge');
+    badge.classList.remove('show');
+    void badge.offsetWidth;
+    badge.classList.add('show');
+  });
+}
+
+// Init
+renderGrid();
+generatePrompt();
+</script>
+</body>
+</html>
